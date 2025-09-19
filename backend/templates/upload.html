@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Senior Finance AI Service</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: #e0e0e0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+      }
+      .phone {
+        width: 360px;
+        height: 720px;
+        background: white;
+        border-radius: 40px;
+        box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 20px;
+        box-sizing: border-box;
+        position: relative;
+        border: 8px solid #222; /* 🔹 핸드폰 테두리 */
+      }
+
+      /* 🔹 위쪽 스피커 */
+      .speaker {
+        width: 80px;
+        height: 8px;
+        background: #333;
+        border-radius: 4px;
+        position: absolute;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+
+      /* 🔹 아래쪽 홈 버튼 */
+      .home-btn {
+        width: 60px;
+        height: 6px;
+        background: #333;
+        border-radius: 3px;
+        position: absolute;
+        bottom: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+
+      #status {
+        margin: 20px 0 10px;
+        text-align: center;
+        font-size: 16px;
+        color: #333;
+      }
+      #recordBtn {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        border: none;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+        background-color: #4caf50;
+        color: white;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+      #recordBtn.end {
+        background-color: #e53935;
+      }
+      #dialpad {
+        display: none; /* 🔹 처음엔 안 보이게 */
+        margin-top: 10px;
+        width: 240px;
+        height: 320px;
+        background: #f5f5f5;
+        border-radius: 20px;
+        padding: 10px;
+        box-sizing: border-box;
+        grid-template-columns: repeat(3, 1fr);
+        grid-gap: 10px;
+        justify-items: center;
+        align-items: center;
+      }
+      .dial-btn {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background-color: #ddd;
+        color: #222;
+        font-size: 20px;
+        font-weight: bold;
+        border: none;
+        cursor: pointer;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="phone">
+      <div class="speaker"></div>
+      <!-- 위쪽 스피커 -->
+
+      <h1 style="color: #222; font-size: 18px">Senior Finance AI Service</h1>
+      <p id="status">통화 대기 중</p>
+      <button id="recordBtn">전화하기</button>
+
+      <div id="dialpad">
+        <button class="dial-btn" data-val="1">1</button>
+        <button class="dial-btn" data-val="2">2</button>
+        <button class="dial-btn" data-val="3">3</button>
+        <button class="dial-btn" data-val="4">4</button>
+        <button class="dial-btn" data-val="5">5</button>
+        <button class="dial-btn" data-val="6">6</button>
+        <button class="dial-btn" data-val="7">7</button>
+        <button class="dial-btn" data-val="8">8</button>
+        <button class="dial-btn" data-val="9">9</button>
+        <button class="dial-btn" data-val="*">*</button>
+        <button class="dial-btn" data-val="0">0</button>
+        <button class="dial-btn" data-val="#">#</button>
+      </div>
+
+      <div class="home-btn"></div>
+      <!-- 아래쪽 홈 버튼 -->
+    </div>
+
+    <script>
+      let mediaRecorder,
+        audioChunks = [],
+        inCall = false;
+
+      const btn = document.getElementById("recordBtn");
+      const status = document.getElementById("status");
+      const dialpad = document.getElementById("dialpad");
+      const dialButtons = document.querySelectorAll(".dial-btn");
+
+      async function startRecording(durationMs = 5000) {
+        try {
+          if (mediaRecorder && mediaRecorder.state === "recording") {
+            console.warn("이미 녹음 중입니다.");
+            return;
+          }
+
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: true,
+          });
+          mediaRecorder = new MediaRecorder(stream);
+          audioChunks = [];
+
+          mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+
+          return new Promise((resolve, reject) => {
+            mediaRecorder.onstop = () => {
+              status.innerText = "잘 인식됐어요!";
+              resolve();
+            };
+
+            mediaRecorder.start();
+            status.innerText = "듣는 중이에요...";
+
+            setTimeout(() => {
+              if (mediaRecorder && mediaRecorder.state !== "inactive") {
+                mediaRecorder.stop();
+              }
+            }, durationMs);
+          });
+        } catch (err) {
+          console.error(err);
+          status.innerText = "마이크 권한 필요!";
+        }
+      }
+
+      async function sendToServer(includeImage = false) {
+        status.innerText = "잠시만 기다려주세요...";
+        const formData = new FormData();
+        const audioBlob = new Blob(audioChunks, { type: "audio/webm" });
+        formData.append("files", audioBlob, "voice.webm");
+
+        try {
+          const res = await fetch(`/stt-gpt?include_image=${includeImage}`, {
+            method: "POST",
+            body: formData,
+          });
+          const html = await res.text();
+          document.open();
+          document.write(html);
+          document.close();
+        } catch (err) {
+          console.error(err);
+          status.innerText = "전송 실패!";
+        }
+      }
+
+      async function startCallFlow() {
+        const ttsUtterance = new SpeechSynthesisUtterance(
+          "안녕하세요. 금융 인공지능 상담 서비스입니다."
+        );
+        ttsUtterance.lang = "ko-KR";
+        ttsUtterance.onend = async () => {
+          await startRecording(5000);
+          await sendToServer(false);
+        };
+        speechSynthesis.speak(ttsUtterance);
+      }
+
+      btn.onclick = async () => {
+        if (!inCall) {
+          inCall = true;
+          btn.classList.add("end");
+          btn.innerText = "전화 끊기";
+          status.innerText = "통화 중...";
+          dialpad.style.display = "grid"; // 🔹 통화 시작할 때만 다이얼패드 표시
+          await startCallFlow();
+        } else {
+          inCall = false;
+          btn.classList.remove("end");
+          btn.innerText = "전화 받기";
+          dialpad.style.display = "none"; // 🔹 통화 종료 시 다시 숨김
+          speechSynthesis.cancel();
+          if (mediaRecorder && mediaRecorder.state !== "inactive") {
+            mediaRecorder.stop();
+          }
+        }
+      };
+
+      dialButtons.forEach((btn) => {
+        btn.onclick = async () => {
+          if (btn.dataset.val === "1") {
+            if (mediaRecorder && mediaRecorder.state === "recording") {
+              status.innerText = "잠시만 기다려주세요....";
+              mediaRecorder.onstop = async () => {
+                status.innerText = "잠시만 기다려주세요...";
+                await sendToServer(true);
+              };
+              mediaRecorder.stop();
+            } else {
+              status.innerText = "잠시만 기다려주세요...";
+              await startRecording(5000);
+              await sendToServer(true);
+            }
+          }
+        };
+      });
+    </script>
+  </body>
+</html>

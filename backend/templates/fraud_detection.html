@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>소비 내역</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+      }
+
+      html,
+      body {
+        height: 100%;
+        background-color: #e0e0e0;
+      }
+
+      body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 16px;
+      }
+
+      .phone-frame {
+        width: 420px;
+        height: 90vh;
+        background: #fff;
+        border-radius: 40px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border: 6px solid #333;
+        position: relative;
+      }
+
+      .notch {
+        width: 160px;
+        height: 28px;
+        background: #333;
+        border-radius: 0 0 16px 16px;
+        margin: 0 auto;
+        position: relative;
+        top: 0;
+      }
+
+      .container {
+        flex: 1;
+        background-color: #fff;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+      }
+
+      h1 {
+        font-size: 1.6rem;
+        text-align: center;
+        color: #333;
+        margin-bottom: 16px;
+      }
+
+      h2 {
+        font-size: 1.2rem;
+        color: #222;
+        margin-top: 20px;
+        margin-bottom: 10px;
+      }
+
+      p {
+        line-height: 1.5;
+        margin-bottom: 12px;
+        color: #555;
+      }
+
+      ul {
+        list-style: none;
+        padding-left: 0;
+        margin-bottom: 12px;
+      }
+
+      li {
+        background-color: #f0f0f0;
+        border-radius: 12px;
+        padding: 10px 12px;
+        margin-bottom: 8px;
+        color: #444;
+        font-size: 0.95rem;
+      }
+
+      /* GPT 분석 박스 */
+      .gpt-response {
+        white-space: pre-wrap;
+        background-color: #f9f9f9;
+        padding: 12px;
+        border-radius: 8px;
+        border: 1px solid #ddd;
+        margin-top: 10px;
+        color: #333;
+        font-size: 0.95rem;
+        line-height: 1.5;
+      }
+
+      .gpt-response ul {
+        padding-left: 20px;
+        margin-bottom: 12px;
+      }
+
+      .gpt-response li {
+        margin-bottom: 6px;
+      }
+
+      .gpt-response strong,
+      .gpt-response span {
+        font-weight: bold;
+      }
+
+      .gpt-response li[style*="color:red"] {
+        color: red !important;
+      }
+
+      a {
+        display: inline-block;
+        text-decoration: none;
+        color: #1976d2;
+        font-weight: 500;
+        margin-top: 16px;
+      }
+
+      a:hover {
+        text-decoration: underline;
+      }
+
+      @media (max-width: 480px) {
+        .phone-frame {
+          width: 100%;
+          height: 100%;
+          border-radius: 0;
+          border: none;
+        }
+        .notch {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="phone-frame">
+      <div class="notch"></div>
+      <div class="container">
+        <h1>고객님의 소비 내역입니다</h1>
+
+        <h2>평상시 소비 내역</h2>
+        <ul>
+          {% for item in spending_history %}
+          <li>
+            {{ item.category }}: {{ item.amount }}원 ({{ item.count }}회, {{
+            item.description }})
+          </li>
+          {% endfor %}
+        </ul>
+
+        <h2>최근 거래 내역</h2>
+        <ul>
+          {% for tx in recent_transactions %}
+          <li>
+            {{ tx.date }} - {{ tx.merchant }} ({{ tx.category }}) : {{ tx.amount
+            }}원
+          </li>
+          {% endfor %}
+        </ul>
+
+        <!-- GPT 분석 맨 아래 -->
+        <h2>고객님 정보를 분석해봤어요</h2>
+        <div class="gpt-response">{{ gpt_answer | safe }}</div>
+
+        <a href="/">⬅ 통화로 돌아가기</a>
+      </div>
+    </div>
+  </body>
+</html>
